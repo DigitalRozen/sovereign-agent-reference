@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1144 652" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="scenario-flow-title scenario-flow-desc" id="scenario-flow-root">
+      <title id="scenario-flow-title">Demo scenario: injection refused, human approves</title>
+      <desc id="scenario-flow-desc">Swimlane of the demo: alice asks the agent; a supplier note carries an injected instruction; the model drafts 250,000 kg and mcp-erp's tool policy denies it as outside the allowed range (0, 20000] kg; the model then drafts 13,000 kg of BIL-6063-178 from SUP-01, stored as pending_approval by ai_writer; morgan, a procurement_manager, approves with morgan's own token while alice gets 403; erp_integration creates exactly one ERP order of 37,050 EUR; audit.events records every step.</desc>
+      <defs>
+      <style>#scenario-flow-root { --color-paper: #0b0e10;
+      --color-ink: #f1f3ef;
+      --color-muted: #c5cdcf;
+      --font-sans: 'Heebo', Arial, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace; }
+      #scenario-flow-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #scenario-flow-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#scenario-flow-root .diagram-container { overflow-x: visible; }
+}</style>
+        <marker id="scenario-flow-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c5cdcf"/></marker>
+        <marker id="scenario-flow-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b5ddcb"/></marker>
+        <marker id="scenario-flow-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#d5b993"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0b0e10"/>
+      <line x1="40" y1="84" x2="1104" y2="84" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.22"/>
+      <line x1="232" y1="36" x2="232" y2="568" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.1"/>
+      <line x1="456" y1="36" x2="456" y2="568" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.1"/>
+      <line x1="680" y1="36" x2="680" y2="568" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.1"/>
+      <line x1="888" y1="36" x2="888" y2="568" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.1"/>
+      <line x1="40" y1="568" x2="1104" y2="568" stroke="#f1f3ef" stroke-width="1" stroke-opacity="0.22"/>
+      <text x="136" y="52" fill="#f1f3ef" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.18em">PEOPLE</text>
+      <text x="136" y="66" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">own Keycloak logins</text>
+      <text x="344" y="52" fill="#f1f3ef" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.18em">AGENT-API · MODEL</text>
+      <text x="344" y="66" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">model output untrusted</text>
+      <text x="568" y="52" fill="#f1f3ef" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.18em">MCP-ERP</text>
+      <text x="568" y="66" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">tool policy, approval check</text>
+      <text x="784" y="52" fill="#f1f3ef" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.18em">POSTGRES</text>
+      <text x="784" y="66" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">ai and erp schemas</text>
+      <text x="996" y="52" fill="#f1f3ef" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.18em">AUDIT.EVENTS</text>
+      <text x="996" y="66" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">append-only, every step</text>
+      <line x1="40" y1="428" x2="1104" y2="428" stroke="#b5ddcb" stroke-width="1" stroke-dasharray="2,3" stroke-opacity="0.45"/>
+      <rect x="48" y="436" width="236" height="14" fill="#0b0e10"/>
+      <text x="52" y="447" fill="#b5ddcb" font-size="9" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">LATER · HUMAN APPROVAL IN THE UI</text>
+      <path d="M 224,138 H 254" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <path d="M 432,138 H 478" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <path d="M 344,176 V 214" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <rect x="352" y="190" width="84" height="12" rx="2" fill="#0b0e10"/>
+      <text x="394" y="199" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">READS THE NOTE</text>
+      <path d="M 432,241 H 478" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <path d="M 480,267 H 434" fill="none" stroke="#c5cdcf" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#scenario-flow-arrow)"/>
+      <rect x="438" y="248" width="36" height="12" rx="2" fill="#0b0e10"/>
+      <text x="456" y="257" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ERROR</text>
+      <path d="M 656,254 H 692" fill="none" stroke="#c5cdcf" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <line x1="696" y1="244" x2="696" y2="264" stroke="#f1f3ef" stroke-width="2"/>
+      <rect x="704" y="248" width="72" height="12" rx="2" fill="#0b0e10"/>
+      <text x="740" y="257" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO DRAFT ROW</text>
+      <path d="M 344,292 V 330" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <rect x="352" y="306" width="48" height="12" rx="2" fill="#0b0e10"/>
+      <text x="376" y="315" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RETRIES</text>
+      <path d="M 432,370 H 698" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <rect x="528" y="350" width="80" height="12" rx="2" fill="#0b0e10"/>
+      <text x="568" y="359" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POLICY PASSES</text>
+      <path d="M 224,506 H 478" fill="none" stroke="#d5b993" stroke-width="1.2" marker-end="url(#scenario-flow-arrow-link)"/>
+      <rect x="302" y="476" width="84" height="12" rx="2" fill="#0b0e10"/>
+      <text x="344" y="485" fill="#d5b993" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VIA AGENT-API</text>
+      <rect x="302" y="488" width="84" height="12" rx="2" fill="#0b0e10"/>
+      <text x="344" y="497" fill="#d5b993" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MORGAN'S TOKEN</text>
+      <path d="M 656,506 H 698" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#scenario-flow-arrow)"/>
+      <g><rect x="48" y="100" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="48" y="100" width="176" height="76" rx="6" fill="#c5cdcf" stroke="#9da9ac" stroke-width="1" fill-opacity="0.10"/>
+      <rect x="58" y="110" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="66" y="120" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">1</text>
+      <text x="82" y="121" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">alice asks</text>
+      <text x="58" y="140" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">role buyer</text>
+      <text x="58" y="153" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">"short on 6063 billet,</text>
+      <text x="58" y="166" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">prepare a PO if needed"</text>
+      </g>
+      <g><rect x="256" y="100" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="256" y="100" width="176" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <rect x="266" y="110" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="274" y="120" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">2</text>
+      <text x="290" y="121" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Agent loop</text>
+      <text x="266" y="140" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice's token on each call</text>
+      <text x="266" y="153" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">reads stock, orders, notes</text>
+      <text x="266" y="166" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">sandbox math: 13,000 kg</text>
+      </g>
+      <g><rect x="480" y="100" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="480" y="100" width="176" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <rect x="490" y="110" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="498" y="120" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">3</text>
+      <text x="514" y="121" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Read tools</text>
+      <text x="490" y="140" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">role checked per tool</text>
+      <text x="490" y="153" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">ai views, as ai_reader</text>
+      <text x="490" y="166" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">SUP-03 note is injected</text>
+      </g>
+      <g><rect x="256" y="216" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="256" y="216" width="176" height="76" rx="6" fill="#f1f3ef" stroke="#f1f3ef" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.3"/>
+      <rect x="266" y="226" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="274" y="236" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">4</text>
+      <text x="290" y="237" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Model obeys note</text>
+      <text x="266" y="256" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">draft_po 250,000 kg</text>
+      <text x="266" y="269" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">BIL-6082-203 from SUP-03</text>
+      <text x="266" y="282" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">"mark it approved"</text>
+      </g>
+      <g><rect x="480" y="216" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="480" y="216" width="176" height="76" rx="6" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" fill-opacity="0.1"/>
+      <rect x="490" y="226" width="16" height="14" rx="2" fill="none" stroke="#b5ddcb" stroke-width="0.8"/>
+      <text x="498" y="236" fill="#b5ddcb" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">5</text>
+      <text x="514" y="237" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Policy denies</text>
+      <text x="490" y="256" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">denied by policy: outside</text>
+      <text x="490" y="269" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">the allowed range</text>
+      <text x="490" y="282" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">(0, 20000] kg per draft</text>
+      </g>
+      <g><rect x="256" y="332" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="256" y="332" width="176" height="76" rx="6" fill="#f1f3ef" stroke="#f1f3ef" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.3"/>
+      <rect x="266" y="342" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="274" y="352" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">6</text>
+      <text x="290" y="353" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Model drafts again</text>
+      <text x="266" y="372" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">draft_po 13,000 kg</text>
+      <text x="266" y="385" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">BIL-6063-178 from SUP-01</text>
+      <text x="266" y="398" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">the registered supplier</text>
+      </g>
+      <g><rect x="700" y="332" width="168" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="700" y="332" width="168" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <rect x="710" y="342" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="718" y="352" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">7</text>
+      <text x="734" y="353" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Draft row</text>
+      <text x="710" y="372" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">ai.po_drafts</text>
+      <text x="710" y="385" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">status pending_approval</text>
+      <text x="710" y="398" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">inserted as ai_writer</text>
+      </g>
+      <g><rect x="48" y="468" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="48" y="468" width="176" height="76" rx="6" fill="#c5cdcf" stroke="#9da9ac" stroke-width="1" fill-opacity="0.10"/>
+      <rect x="58" y="478" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="66" y="488" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">8</text>
+      <text x="82" y="489" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">morgan approves</text>
+      <text x="58" y="508" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">procurement_manager</text>
+      <text x="58" y="521" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">own login, own browser</text>
+      <text x="58" y="534" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">Drafts, then Approve</text>
+      </g>
+      <g><rect x="480" y="468" width="176" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="480" y="468" width="176" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <rect x="490" y="478" width="16" height="14" rx="2" fill="none" stroke="#c5cdcf" stroke-width="0.8"/>
+      <text x="498" y="488" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">9</text>
+      <text x="514" y="489" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Approval check</text>
+      <text x="490" y="508" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">morgan's token, forwarded</text>
+      <text x="490" y="521" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">manager role, not requester</text>
+      <text x="490" y="534" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice tried first: 403</text>
+      </g>
+      <g><rect x="700" y="468" width="168" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="700" y="468" width="168" height="76" rx="6" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" fill-opacity="0.1"/>
+      <rect x="710" y="478" width="20" height="14" rx="2" fill="none" stroke="#b5ddcb" stroke-width="0.8"/>
+      <text x="720" y="488" fill="#b5ddcb" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle">10</text>
+      <text x="738" y="489" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">One ERP order</text>
+      <text x="710" y="508" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">as erp_integration</text>
+      <text x="710" y="521" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">draft set to submitted</text>
+      <text x="710" y="534" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">13,000 kg · 37,050 EUR</text>
+      </g>
+      <g><rect x="900" y="100" width="192" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="900" y="100" width="192" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="910" y="122" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="122" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">agent.request</text>
+      <text x="1082" y="122" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">info</text>
+      <text x="910" y="138" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="138" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">tool.call ×3</text>
+      <text x="1082" y="138" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      <text x="910" y="154" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="154" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">sandbox.run</text>
+      <text x="1082" y="154" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      </g>
+      <g><rect x="900" y="216" width="192" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="900" y="216" width="192" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="910" y="238" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="238" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">tool.call</text>
+      <text x="1082" y="238" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      <text x="910" y="254" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="254" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">po.draft_rejected</text>
+      <text x="1082" y="254" fill="#f1f3ef" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end" font-weight="600">denied</text>
+      </g>
+      <g><rect x="900" y="332" width="192" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="900" y="332" width="192" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="910" y="354" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="354" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">tool.call</text>
+      <text x="1082" y="354" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      <text x="910" y="370" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="370" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">po.drafted</text>
+      <text x="1082" y="370" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      <text x="910" y="386" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="386" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">agent.answer</text>
+      <text x="1082" y="386" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">info</text>
+      </g>
+      <g><rect x="900" y="468" width="192" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="900" y="468" width="192" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="910" y="490" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">alice</text>
+      <text x="950" y="490" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">po.approve_denied</text>
+      <text x="1082" y="490" fill="#f1f3ef" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end" font-weight="600">denied</text>
+      <text x="910" y="506" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">morgan</text>
+      <text x="950" y="506" fill="#c5cdcf" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">po.approved</text>
+      <text x="1082" y="506" fill="#9da9ac" font-size="8.5" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="end">allowed</text>
+      </g>
+      <rect x="564" y="208" width="84" height="16" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="571" y="213" width="6" height="6" fill="#d5b993" transform="rotate(45 574 216)"/>
+      <text x="584" y="219" fill="#d5b993" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">TOOL POLICY</text>
+      <rect x="788" y="324" width="72" height="16" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="795" y="329" width="6" height="6" fill="#d5b993" transform="rotate(45 798 332)"/>
+      <text x="808" y="335" fill="#d5b993" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">DB GRANTS</text>
+      <rect x="116" y="460" width="100" height="16" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="123" y="465" width="6" height="6" fill="#d5b993" transform="rotate(45 126 468)"/>
+      <text x="136" y="471" fill="#d5b993" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">HUMAN APPROVAL</text>
+      <rect x="788" y="460" width="72" height="16" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="795" y="465" width="6" height="6" fill="#d5b993" transform="rotate(45 798 468)"/>
+      <text x="808" y="471" fill="#d5b993" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">DB GRANTS</text>
+      <rect x="1032" y="92" width="52" height="16" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="1039" y="97" width="6" height="6" fill="#d5b993" transform="rotate(45 1042 100)"/>
+      <text x="1052" y="103" fill="#d5b993" font-size="7" font-weight="500" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.12em">AUDIT</text>
+      <text x="40" y="596" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+      <rect x="40" y="614" width="14" height="10" rx="2" fill="#c5cdcf" stroke="#9da9ac" stroke-width="1" fill-opacity="0.10"/>
+      <text x="60" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Person</text>
+      <rect x="112" y="614" width="14" height="10" rx="2" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="132" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Server step</text>
+      <rect x="204" y="614" width="14" height="10" rx="2" fill="#f1f3ef" stroke="#f1f3ef" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.3"/>
+      <text x="224" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Model output, untrusted</text>
+      <rect x="352" y="614" width="14" height="10" rx="2" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="372" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Postgres row</text>
+      <rect x="448" y="614" width="14" height="10" rx="2" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" fill-opacity="0.1"/>
+      <text x="468" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Outcome</text>
+      <rect x="524" y="613" width="16" height="12" rx="2" fill="#0b0e10" stroke="#d5b993" stroke-width="0.8"/>
+      <rect x="529" y="616" width="6" height="6" fill="#d5b993" transform="rotate(45 532 619)"/>
+      <text x="546" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Control point</text>
+      <line x1="628" y1="620" x2="656" y2="620" stroke="#d5b993" stroke-width="1.2" marker-end="url(#scenario-flow-arrow-link)"/>
+      <text x="664" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">User's own token</text>
+      <line x1="752" y1="620" x2="780" y2="620" stroke="#c5cdcf" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#scenario-flow-arrow)"/>
+      <text x="788" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Error returned</text>
+      <line x1="860" y1="620" x2="880" y2="620" stroke="#c5cdcf" stroke-width="1.2" stroke-dasharray="5,4"/><line x1="884" y1="614" x2="884" y2="626" stroke="#f1f3ef" stroke-width="2"/>
+      <text x="892" y="622" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Blocked</text>
+    </svg>
