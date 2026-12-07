@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1088 532" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc" id="architecture-root">
+      <title id="architecture-title">Sovereign agent reference: architecture</title>
+      <desc id="architecture-desc">Architecture of the reference build: the browser reaches Keycloak and agent-api; agent-api calls the LiteLLM gateway with the user's key and mcp-erp and the sandbox runner with the user's token; the runner starts a network-less sandbox Job; mcp-erp, the runner and agent-api use Postgres with erp, ai and audit schemas; the agent UI shows the model's card as display only.</desc>
+      <defs>
+      <style>#architecture-root { --color-paper: #0b0e10;
+      --color-ink: #f1f3ef;
+      --color-muted: #c5cdcf;
+      --font-sans: 'Heebo', Arial, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace; }
+      #architecture-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #architecture-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#architecture-root .diagram-container { overflow-x: visible; }
+}</style>
+        <marker id="architecture-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c5cdcf"/></marker>
+        <marker id="architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b5ddcb"/></marker>
+        <marker id="architecture-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#d5b993"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0b0e10"/>
+      <path d="M 116,272 V 382 Q 116,390 124,390 H 270" fill="none" stroke="#d5b993" stroke-width="1.2" marker-end="url(#architecture-arrow-link)"/>
+      <rect x="124" y="320" width="36" height="12" rx="2" fill="#0b0e10"/>
+      <text x="142" y="329" fill="#d5b993" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/AUTH</text>
+      <path d="M 192,234 H 270" fill="none" stroke="#d5b993" stroke-width="1.2" marker-end="url(#architecture-arrow-link)"/>
+      <rect x="212" y="214" width="40" height="12" rx="2" fill="#0b0e10"/>
+      <text x="232" y="223" fill="#d5b993" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/AGENT</text>
+      <path d="M 372,196 V 118" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <rect x="300" y="150" width="64" height="12" rx="2" fill="#0b0e10"/>
+      <text x="332" y="159" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USER'S KEY</text>
+      <path d="M 472,78 H 558" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <path d="M 472,221 H 558" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <rect x="480" y="202" width="72" height="12" rx="2" fill="#0b0e10"/>
+      <text x="516" y="211" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USER'S TOKEN</text>
+      <path d="M 472,247 H 508 Q 516,247 516,255 V 382 Q 516,390 524,390 H 558" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <rect x="524" y="304" width="72" height="12" rx="2" fill="#0b0e10"/>
+      <text x="560" y="313" fill="#9da9ac" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USER'S TOKEN</text>
+      <path d="M 760,403 H 846" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <path d="M 760,377 H 796 Q 804,377 804,369 V 255 Q 804,247 812,247 H 846" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <path d="M 760,221 H 846" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <path d="M 444,196 V 164 Q 444,156 452,156 H 940 Q 948,156 948,164 V 194" fill="none" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <g><rect x="272" y="40" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="272" y="40" width="200" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="282" y="61" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">LiteLLM gateway</text>
+      <text x="282" y="80" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">budgets, RPM, spend</text>
+      <text x="282" y="93" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">one virtual key per user</text>
+      </g>
+      <g><rect x="560" y="40" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="560" y="40" width="200" height="76" rx="6" fill="#f1f3ef" stroke="#f1f3ef" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.3"/>
+      <text x="570" y="61" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Model</text>
+      <text x="570" y="80" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">scripted or OpenRouter</text>
+      <text x="570" y="93" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">output is untrusted</text>
+      </g>
+      <g><rect x="40" y="196" width="152" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="40" y="196" width="152" height="76" rx="6" fill="#c5cdcf" stroke="#9da9ac" stroke-width="1" fill-opacity="0.10"/>
+      <text x="50" y="217" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Browser</text>
+      <text x="50" y="236" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">buyer or manager</text>
+      </g>
+      <g><rect x="272" y="196" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="272" y="196" width="200" height="76" rx="6" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" fill-opacity="0.1"/>
+      <text x="282" y="217" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">agent-api</text>
+      <text x="282" y="236" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">login, agent loop, UI</text>
+      <text x="282" y="249" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">UI shows the model's card,</text>
+      <text x="282" y="262" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">display only (ADR-0011)</text>
+      </g>
+      <g><rect x="560" y="196" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="560" y="196" width="200" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="570" y="217" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">mcp-erp</text>
+      <text x="570" y="236" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">tools + approval</text>
+      <text x="570" y="249" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">role and policy checks</text>
+      </g>
+      <g><rect x="848" y="196" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="848" y="196" width="200" height="76" rx="6" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="858" y="217" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Postgres</text>
+      <text x="858" y="236" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">erp · ai · audit</text>
+      <text x="858" y="249" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">AI roles never touch erp.*</text>
+      <text x="858" y="262" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">audit is append-only</text>
+      </g>
+      <g><rect x="272" y="352" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="272" y="352" width="200" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="282" y="373" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">Keycloak</text>
+      <text x="282" y="392" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">OIDC + roles</text>
+      <text x="282" y="405" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">code + PKCE login</text>
+      </g>
+      <g><rect x="560" y="352" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="560" y="352" width="200" height="76" rx="6" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="570" y="373" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">sandbox-runner</text>
+      <text x="570" y="392" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">one Job per run</text>
+      <text x="570" y="405" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">checks role, audits runs</text>
+      </g>
+      <g><rect x="848" y="352" width="200" height="76" rx="6" fill="#0b0e10"/>
+      <rect x="848" y="352" width="200" height="76" rx="6" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" stroke-dasharray="4,4" fill-opacity="0.05" stroke-opacity="0.6"/>
+      <text x="858" y="373" fill="#f1f3ef" font-size="12" font-weight="600" font-family="'Heebo', Arial, sans-serif">sandbox Job</text>
+      <text x="858" y="392" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">no network</text>
+      <text x="858" y="405" fill="#c5cdcf" font-size="9" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace">no credentials, 15 s limit</text>
+      </g>
+      <text x="40" y="468" fill="#c5cdcf" font-size="8" font-family="'Geist Mono', ui-monospace, 'DejaVu Sans Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+      <rect x="40" y="486" width="14" height="10" rx="2" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" fill-opacity="0.1"/>
+      <text x="60" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Agent service (focal)</text>
+      <rect x="172" y="486" width="14" height="10" rx="2" fill="#12181b" stroke="#f1f3ef" stroke-width="1"/>
+      <text x="192" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Service</text>
+      <rect x="248" y="486" width="14" height="10" rx="2" fill="#f1f3ef" stroke="#c5cdcf" stroke-width="1" fill-opacity="0.05"/>
+      <text x="268" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Data store</text>
+      <rect x="336" y="486" width="14" height="10" rx="2" fill="#f1f3ef" stroke="#f1f3ef" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.3"/>
+      <text x="356" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Model, untrusted</text>
+      <rect x="448" y="486" width="14" height="10" rx="2" fill="#c5cdcf" stroke="#9da9ac" stroke-width="1" fill-opacity="0.10"/>
+      <text x="468" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">User</text>
+      <rect x="512" y="486" width="14" height="10" rx="2" fill="#b5ddcb" stroke="#b5ddcb" stroke-width="1" stroke-dasharray="4,4" fill-opacity="0.05" stroke-opacity="0.6"/>
+      <text x="532" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Isolated sandbox</text>
+      <line x1="624" y1="492" x2="652" y2="492" stroke="#d5b993" stroke-width="1.2" marker-end="url(#architecture-arrow-link)"/>
+      <text x="660" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Browser request</text>
+      <line x1="744" y1="492" x2="772" y2="492" stroke="#c5cdcf" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
+      <text x="780" y="494" fill="#c5cdcf" font-size="8.5" font-family="'Heebo', Arial, sans-serif">Call, label = credential</text>
+    </svg>
