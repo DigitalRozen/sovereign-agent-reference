@@ -49,7 +49,7 @@ make demo              # the scenario from the terminal
 
 The first `make up` pulls the k3s, Postgres, Keycloak, LiteLLM and Python base images and builds four service images, so it takes several minutes; later runs reuse the cluster and are much faster. `make up` is safe to re-run: secrets are created only if missing.
 
-Then open **http://localhost:8080/agent/**. Log in as `alice` (buyer) and run the agent, then as `morgan` (manager) to approve the draft, and open the *Audit log*. Keycloak's admin console is at http://localhost:8080/auth/admin. The 3-minute walkthrough is in [docs/demo-script.md](docs/demo-script.md).
+Then open **http://localhost:8080/agent/**. Log in as `alice` (buyer) and run the agent, then as `morgan` (manager) to approve the draft, and open the *Audit log*. The run page ends with the model's draft card under a "Verified by server" line; the card is display only ([ADR-0011](docs/adr/0011-model-generated-ui-is-display-only.md)). Keycloak's admin console is at http://localhost:8080/auth/admin. The 3-minute walkthrough is in [docs/demo-script.md](docs/demo-script.md).
 
 ## 4. Using a real model
 

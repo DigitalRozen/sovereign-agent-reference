@@ -56,6 +56,7 @@ Details, trust boundaries and a step-by-step request walk-through are in [docs/a
 | Tools | MCP over streamable HTTP; role per tool; deterministic draft policy | [ADR-0008](docs/adr/0008-mcp-as-the-tool-boundary.md) |
 | Audit | Append-only table; writers cannot read it | [ADR-0009](docs/adr/0009-append-only-audit-in-postgres.md) |
 | Agent identity | Owner / workload / scope, mapped to the components above | [ADR-0010](docs/adr/0010-agent-identity-three-layers.md) |
+| Model-drawn UI | OpenUI card is display only: one fixed approval request, text only, strict CSP, vendored bundle without telemetry | [ADR-0011](docs/adr/0011-model-generated-ui-is-display-only.md) |
 
 ## Quickstart
 
@@ -93,7 +94,7 @@ CI runs `make up && make smoke` on a fresh cluster for every push, plus lint, un
 ```
 deploy/            Kubernetes manifests (kustomize) and the k3d cluster config
 services/
-  agent_api/       OIDC login, agent loop, server-rendered UI
+  agent_api/       OIDC login, agent loop, server-rendered UI (ui/ builds the OpenUI card bundle)
   mcp_erp/         MCP tool server, policy, approval endpoint
   sandbox_runner/  Job builder and runner for model-written code
   scripted_llm/    deterministic OpenAI-compatible model + scenario
