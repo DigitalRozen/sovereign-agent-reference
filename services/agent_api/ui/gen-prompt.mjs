@@ -33,7 +33,7 @@ omit the card. Use only the components below, starting with root = ${library.roo
 Put each assignment on its own line, use positional arguments and double-quote strings.
 Reference child assignments by name in the root's children array.
 
-${signatures.map((line) => line.replaceAll(" — ", ". ")).join("\n")}
+${signatures.map((line) => line.replaceAll(" \u2014 ", ". ")).join("\n")}
 
 Use exactly one RequestApproval, the only action, with the positive integer draft id
 returned by the draft creation tool. Keep the draft pending human approval in both

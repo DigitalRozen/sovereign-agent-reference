@@ -1,6 +1,6 @@
 # OpenUI card bundle
 
-This directory builds one file: `../agent_api/static/openui-card.js`. The run page uses it to draw the model's draft card. The built bundle is committed, so the Docker image, `uv run` and `make test` need no Node. The card is display only ([ADR-0011](../../../docs/adr/0011-model-generated-ui-is-display-only.md)).
+This directory builds `../agent_api/static/openui-card.js` and generates `../agent_api/card_prompt.txt` from the same component library. The run page uses it to draw the model's draft card. The built bundle is committed, so the Docker image, `uv run` and `make test` need no Node. The card is display only ([ADR-0011](../../../docs/adr/0011-model-generated-ui-is-display-only.md)).
 
 ## Rebuild
 
@@ -10,12 +10,15 @@ Needs Node 22 or later. `make ui-build` runs the same commands.
 cd services/agent_api/ui
 OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 npm ci --ignore-scripts
 node build.mjs     # writes ../agent_api/static/openui-card.js and openui-card.js.sha256
+OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 node gen-prompt.mjs
 npm test           # or: make ui-test
 ```
 
 Always use `--ignore-scripts`. `@openuidev/lang-core` has a `postinstall` script that sends install telemetry to PostHog. The two environment variables are a second guard in case someone forgets the flag.
 
 `build.mjs` fails if the bundle contains telemetry, network APIs, dynamic code or unexpected URLs. You can also run the check on its own: `node check-bundle.mjs`.
+
+The prompt generator uses the library's component signatures and adds the agent's draft and approval rules. It disables OpenUI telemetry before import and traps fetch calls. Node tests check the committed prompt for drift and run its example through the real parser and renderer.
 
 ## Verify the committed bundle
 
