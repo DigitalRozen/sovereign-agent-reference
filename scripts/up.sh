@@ -36,18 +36,45 @@ if ! k3d cluster list "$CLUSTER" >/dev/null 2>&1; then
 fi
 kubectl config use-context "k3d-$CLUSTER" >/dev/null
 
-# k3d can log "failed to import images" and still exit 0, so check the node itself and retry.
+# k3d can log "failed to import images" and still exit 0, so check the node itself.
+node_has_image() {
+  local images
+  images="$(docker exec "$1" ctr -n k8s.io images ls -q)" || return 1
+  grep -qxF -e "$2" -e "$3" <<<"$images"
+}
+
 import_image() {
-  local tag="$1" attempt images
-  for attempt in 1 2 3; do
-    k3d image import --mode direct -c "$CLUSTER" "$tag" >/dev/null || true
-    # Captured first: grep -q could end the pipe early and trip pipefail.
-    images="$(docker exec "k3d-$CLUSTER-server-0" ctr -n k8s.io images ls -q || true)"
-    if grep -qF -- "/$tag" <<<"$images"; then
+  local tag="$1" node="k3d-$CLUSTER-server-0" ref="$1" platform
+  local first="${tag%%/*}"
+  if [[ "$tag" != */* ]]; then
+    ref="docker.io/library/$tag"
+  elif [[ "$first" != *.* && "$first" != *:* && "$first" != localhost ]]; then
+    ref="docker.io/$tag"
+  fi
+
+  k3d image import --mode direct -c "$CLUSTER" "$tag" >/dev/null || true
+  if node_has_image "$node" "$tag" "$ref"; then
+    echo "Imported $tag using k3d direct import."
+    return 0
+  fi
+
+  # Docker 29's containerd image store can export a multi-platform index
+  # whose other platform manifests are missing. Import only the local platform.
+  if platform="$(docker image inspect "$tag" --format '{{.Os}}/{{.Architecture}}{{if .Variant}}/{{.Variant}}{{end}}')" &&
+    [[ -n "$platform" ]]; then
+    docker save "$tag" | docker exec -i "$node" ctr -n k8s.io images import --platform "$platform" - || true
+    if node_has_image "$node" "$tag" "$ref"; then
+      echo "Imported $tag using a platform-specific archive import."
       return 0
     fi
-    echo "image $tag is not in the cluster after import attempt $attempt" >&2
-  done
+
+    echo "Image imports failed for $tag. Trying a registry pull of $ref from the cluster node." >&2
+    docker exec "$node" ctr -n k8s.io images pull --platform "$platform" "$ref" || true
+    if node_has_image "$node" "$tag" "$ref"; then
+      echo "Imported $tag using a registry pull from the cluster node."
+      return 0
+    fi
+  fi
   echo "could not import $tag into the cluster" >&2
   return 1
 }
