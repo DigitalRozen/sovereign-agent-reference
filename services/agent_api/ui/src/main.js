@@ -7,6 +7,8 @@
 // No onAction and no toolProvider are passed, so built-in actions, Query() and
 // Mutation() in the model output do nothing.
 
+// Must stay the first import: no zod schema may be created before it runs.
+import "./zod-config.js";
 import { Renderer } from "@openuidev/react-lang";
 import { createElement as h } from "react";
 import { createRoot } from "react-dom/client";

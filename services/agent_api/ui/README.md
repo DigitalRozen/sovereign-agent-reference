@@ -24,7 +24,7 @@ sha256sum ../agent_api/static/openui-card.js
 cat ../agent_api/static/openui-card.js.sha256
 ```
 
-Current SHA-256: `f48d8a12d475cb7031c2b07bc8a1a15cd8825379dee29ad64742d9b1cd05ffe1` (521,002 bytes, 159 KB gzipped). Two clean `npm ci --ignore-scripts && node build.mjs` runs produced this same hash on Linux x64 with Node 24.22.1. A Node test also checks that the committed file matches its `.sha256` file and passes the bundle check.
+Current SHA-256: `66ff021d8205aafaa19b325c3c5fc994b1bcaef20dc4d9821ec5187e936e2923` (520,996 bytes, 158 KB gzipped). Two clean `npm ci --ignore-scripts && node build.mjs` runs produced this same hash on Linux x64 with Node 24.22.1. A Node test also checks that the committed file matches its `.sha256` file and passes the bundle check.
 
 ## Pinned versions
 
@@ -51,7 +51,7 @@ Bundle size by package (minified): react-dom 205 KB, zod 186 KB, lang-core 79 KB
 - **`@openuidev/devtools`**: fetches `devtools.browser.js` from cdn.jsdelivr.net. react-lang imports it only when `NODE_ENV` is `development`. The build sets `NODE_ENV=production` and also aliases the package to `src/devtools-stub.js`.
 - **`@openuidev/observability`**: an in-memory listener bus. No network. Bundled.
 - **`@openuidev/react-lang` and `lang-core`**: no `innerHTML` or `dangerouslySetInnerHTML`. The `Renderer` never navigates by itself: built-in actions such as `@OpenUrl` only reach an `onAction` callback, and the page passes none. `Query()` and `Mutation()` need a `toolProvider`, and the page passes none.
-- **zod**: lang-core imports it as a namespace, so all 63 locales were bundled (about 160 KB minified). The build keeps only English. The page sets `z.config({ jitless: true })` so zod does not probe `new Function`, which the CSP blocks.
+- **zod**: lang-core imports it as a namespace, so all 63 locales were bundled (about 160 KB minified). The build keeps only English. `src/zod-config.js` sets zod's `jitless` option and is the first import of `src/main.js`, so it runs before lang-core and react-lang create their schemas. Otherwise every `z.object()` created earlier probes `new Function("")`; the probe is caught, but the browser still reports a CSP `script-src` violation for it. `test/bundle-csp.test.mjs` checks this on the built bundle.
 - **Bundle scan** (`check-bundle.mjs`): no `posthog`, `telemetry`, `cloudfront`, `jsdelivr`, `phc_` keys, `fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`, dynamic `import(`, `eval(` or `new Function(`. URLs are only allowed from a short list of strings that are never requested: error-message links (react.dev, openui.com docs, zod.dev), JSON Schema `$schema` ids, XML namespace names, lang-core's prompt example text and zod's IPv6 parser.
 - `react-dom` contains the code that handles `dangerouslySetInnerHTML`, so that rule is checked on `src/` instead (Node test).
 
@@ -59,6 +59,8 @@ Bundle size by package (minified): react-dom 205 KB, zod 186 KB, lang-core 79 KB
 
 - `src/library.js`: the only components a model may use (`Card`, `Stat`, `Badge`, `Text`, `RequestApproval`).
 - `src/main.js`: mounts the card from the page's JSON data.
+- `src/zod-config.js`: turns off zod's JIT before any schema exists (first import).
 - `src/devtools-stub.js`, `src/zod-locales-en-only.js`: build-time replacements.
 - `build.mjs`, `check-bundle.mjs`: build and scan.
 - `test/card.test.mjs`: the real parser and renderer on the scripted card and on forged cards. `test/fixtures/scripted-card.openui` is the scripted model's card; a Python test in `services/scripted_llm` keeps it in sync.
+- `test/bundle-csp.test.mjs`: runs the built bundle in a Node `vm` context with a minimal DOM, code generation from strings turned off and `Function`/`eval` trapped, renders the scripted card and checks that nothing built code from a string (no CSP violation report).

@@ -12,12 +12,11 @@
 //
 // Plain createElement instead of JSX, so Node can import this file in tests unbuilt.
 
+// First, so zod never probes `new Function` (see zod-config.js).
+import "./zod-config.js";
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import { createContext, createElement as h, useContext } from "react";
 import { z } from "zod";
-
-// zod would otherwise probe `new Function` once, which the page's CSP blocks.
-z.config({ jitless: true });
 
 const MAX_TEXT = 300;
 
