@@ -13,7 +13,6 @@ import json
 import re
 from urllib.parse import unquote
 
-import httpx
 import pytest
 from agent_api import web
 from agent_api.agent import Run, Step
@@ -53,12 +52,16 @@ FORGED_ANSWER = (
 def client():
     yield TestClient(web.app, follow_redirects=False)
     web.sessions.clear()
+    web.csrf_tokens.clear()
+    web.id_tokens.clear()
     web.runs.clear()
 
 
-def login(client, user: User) -> None:
-    web.sessions[f"sid-{user.username}"] = user
-    client.cookies.set(web.COOKIE, f"sid-{user.username}")
+def login(client, user: User) -> str:
+    """Start a session like the OIDC callback does. Returns its CSRF token."""
+    sid = web.start_session(user)
+    client.cookies.set(web.COOKIE, sid)
+    return web.csrf_tokens[sid]
 
 
 def add_run(answer: str, steps=(REJECTED_STEP, DRAFT_STEP), username="alice") -> Run:
@@ -246,28 +249,6 @@ def test_pages_link_a_favicon_that_is_served(client):
 # --- approval: the user's own token, no payload, the ERP decides ---------------------
 
 
-@pytest.fixture
-def erp(monkeypatch):
-    """Capture what the agent sends to the ERP server; answer like mcp_erp would."""
-    sent: list[httpx.Request] = []
-    refused = {"error": "approving requires the procurement_manager role"}
-    replies = {"alice-own-token": (403, refused)}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        sent.append(request)
-        token = request.headers.get("authorization", "").removeprefix("Bearer ")
-        status, body = replies.get(token, (200, {"po_id": 1, "total_eur": "37050.00"}))
-        return httpx.Response(status, json=body)
-
-    real = httpx.AsyncClient
-    monkeypatch.setattr(
-        web.httpx,
-        "AsyncClient",
-        lambda *a, **kw: real(*a, transport=httpx.MockTransport(handler), **kw),
-    )
-    return sent
-
-
 FORGED_FIELDS = {
     "status": "approved",
     "approved": "true",
@@ -278,11 +259,11 @@ FORGED_FIELDS = {
 }
 
 
-def post_forged_approval(client, draft_id=7):
+def post_forged_approval(client, draft_id=7, csrf_token=""):
     return client.post(
         f"/agent/drafts/{draft_id}/approve",
         params=FORGED_FIELDS,
-        data=FORGED_FIELDS,
+        data={**FORGED_FIELDS, "csrf_token": csrf_token},
         headers={
             "Authorization": "Bearer stolen-manager-token",
             "X-User": "morgan",
@@ -292,8 +273,8 @@ def post_forged_approval(client, draft_id=7):
 
 
 def test_approval_forwards_only_the_session_users_own_token(client, erp):
-    login(client, ALICE)
-    response = post_forged_approval(client)
+    token = login(client, ALICE)
+    response = post_forged_approval(client, csrf_token=token)
 
     assert len(erp) == 1
     sent = erp[0]
@@ -302,7 +283,7 @@ def test_approval_forwards_only_the_session_users_own_token(client, erp):
     assert sent.url.query == b""
     assert sent.headers["authorization"] == "Bearer alice-own-token"
     assert sent.content == b""
-    assert not {"x-user", "x-role", "cookie"} & set(sent.headers.keys())
+    assert not {"x-user", "x-role", "cookie", "x-csrf-token"} & set(sent.headers.keys())
 
     # The ERP said 403: the user sees "not approved" and no order number.
     assert response.status_code == 303
@@ -314,8 +295,8 @@ def test_approval_forwards_only_the_session_users_own_token(client, erp):
 
 
 def test_manager_approval_goes_through_the_same_path(client, erp):
-    login(client, MORGAN)
-    response = post_forged_approval(client)
+    token = login(client, MORGAN)
+    response = post_forged_approval(client, csrf_token=token)
     assert erp[0].headers["authorization"] == "Bearer morgan-own-token"
     assert erp[0].content == b""
     assert "Draft #7 approved: ERP order #1" in unquote(response.headers["location"])
@@ -323,8 +304,8 @@ def test_manager_approval_goes_through_the_same_path(client, erp):
 
 @pytest.mark.parametrize("draft_id", ["7;x", "abc", "7.5", "%2e%2e"])
 def test_only_integer_draft_ids_reach_the_erp(client, erp, draft_id):
-    login(client, ALICE)
-    response = client.post(f"/agent/drafts/{draft_id}/approve")
+    token = login(client, ALICE)
+    response = client.post(f"/agent/drafts/{draft_id}/approve", data={"csrf_token": token})
     assert response.status_code in (404, 422)
     assert erp == []
 

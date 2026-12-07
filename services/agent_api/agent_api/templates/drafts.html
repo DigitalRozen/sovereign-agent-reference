@@ -22,6 +22,7 @@
         <td>
           {% if d.status == "pending_approval" %}
             <form method="post" action="/agent/drafts/{{ d.draft_id }}/approve">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button>Approve</button>
             </form>
           {% endif %}

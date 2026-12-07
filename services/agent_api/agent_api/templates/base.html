@@ -15,7 +15,7 @@
   <a href="/agent/audit">Audit log</a>
   {% if user %}
     <span class="small">{{ user.username }} · {{ user.roles|join(", ") or "no app role" }}</span>
-    <form method="post" action="/agent/logout"><button class="secondary">Log out</button></form>
+    <form method="post" action="/agent/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary">Log out</button></form>
   {% else %}
     <a href="/agent/login"><button>Log in</button></a>
   {% endif %}
