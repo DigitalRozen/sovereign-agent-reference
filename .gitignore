@@ -16,3 +16,6 @@ htmlcov/
 # Local cluster state
 *.kubeconfig
 deploy/local/
+
+# Node (services/agent_api/ui builds a vendored bundle; node_modules is never committed)
+node_modules/

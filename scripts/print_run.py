@@ -11,4 +11,8 @@ for step in run["steps"]:
     if not step["ok"]:
         print(f"          -> {step['result'][:150]}")
 print()
-print("   answer:", run["answer"])
+# The OpenUI card (ADR-0011) is for the web page; the terminal shows only the text.
+text, _, card = run["answer"].partition("```openui")
+print("   answer:", text.strip())
+if card:
+    print("   (the run page also shows the model's card: /agent/runs/" + run["id"] + ")")

@@ -26,7 +26,17 @@ A buyer at *Tarnwick Components* (a fictional industrial-parts maker that extrud
 5. A **procurement manager** logs in and approves. Only now does one ERP order exist (37,050 EUR). The buyer cannot approve it, and nobody can approve their own draft.
 6. The **append-only audit log** shows every step, allowed or refused.
 
+![Demo scenario swimlane: alice asks, the injected 250,000 kg draft is denied by tool policy, the 13,000 kg draft waits as pending_approval, morgan approves with their own token, one ERP order exists, and audit.events records every step.](docs/diagrams/scenario-flow.png)
+
+*The injected order is refused. One order exists, after a human approves.*
+
 ## Architecture
+
+![Architecture: the browser reaches Keycloak and agent-api; agent-api calls the LiteLLM gateway with the user's key, and mcp-erp and the sandbox runner with the user's token; the runner starts a network-less sandbox Job; all three use Postgres.](docs/diagrams/architecture.png)
+
+*Every control sits outside the model.*
+
+<details><summary>Mermaid source (text fallback)</summary>
 
 ```mermaid
 flowchart LR
@@ -42,7 +52,15 @@ flowchart LR
     AG --> PG
 ```
 
+</details>
+
 Details, trust boundaries and a step-by-step request walk-through are in [docs/architecture.md](docs/architecture.md).
+
+How the model-drawn draft card stays display only ([ADR-0011](docs/adr/0011-model-generated-ui-is-display-only.md)):
+
+![OpenUI draft card flow: the model's card is inert data, the server verifies the draft and mcp_erp decides the approval; an injected card cannot approve and a buyer gets 403.](docs/diagrams/openui-card-flow.png)
+
+*The model's card is display only. The server decides.*
 
 | Concern | Implementation | Decision record |
 |---|---|---|
@@ -56,6 +74,7 @@ Details, trust boundaries and a step-by-step request walk-through are in [docs/a
 | Tools | MCP over streamable HTTP; role per tool; deterministic draft policy | [ADR-0008](docs/adr/0008-mcp-as-the-tool-boundary.md) |
 | Audit | Append-only table; writers cannot read it | [ADR-0009](docs/adr/0009-append-only-audit-in-postgres.md) |
 | Agent identity | Owner / workload / scope, mapped to the components above | [ADR-0010](docs/adr/0010-agent-identity-three-layers.md) |
+| Model-drawn UI | OpenUI card is display only: one fixed approval request, text only, strict CSP, vendored bundle without telemetry | [ADR-0011](docs/adr/0011-model-generated-ui-is-display-only.md) |
 
 ## Quickstart
 
@@ -93,7 +112,7 @@ CI runs `make up && make smoke` on a fresh cluster for every push, plus lint, un
 ```
 deploy/            Kubernetes manifests (kustomize) and the k3d cluster config
 services/
-  agent_api/       OIDC login, agent loop, server-rendered UI
+  agent_api/       OIDC login, agent loop, server-rendered UI (ui/ builds the OpenUI card bundle)
   mcp_erp/         MCP tool server, policy, approval endpoint
   sandbox_runner/  Job builder and runner for model-written code
   scripted_llm/    deterministic OpenAI-compatible model + scenario

@@ -31,7 +31,33 @@
 
 <div class="card">
   <h2>Answer</h2>
-  <p>{{ run.answer }}</p>
+  <p>{{ answer.text }}</p>
   <p><a href="/agent/drafts">Go to drafts</a> · <a href="/agent/audit">See the audit log</a></p>
 </div>
+
+{% if verified %}
+<div class="card verified" id="verified-draft">
+  <span class="label">Verified by server:</span>
+  draft #{{ verified.draft_id }} is <strong>{{ verified.status }}</strong>
+  <span class="muted small">(source: {{ verified.source }}). Only this line is checked by the
+     server. Approval is decided by the ERP server with the approver's own login.</span>
+</div>
+{% endif %}
+
+{% if answer.card %}
+<div class="card model-card">
+  <h2>Card drawn by the model <span class="muted small">· display only, not verified</span></h2>
+  <p class="muted small">The model wrote this card. It can claim anything, including
+     "approved". It cannot approve: the button only asks the server, which checks your
+     role and that you did not request the draft.</p>
+  {# The card source is data: JSON-encoded and HTML-escaped by tojson, never executed.
+     The verified id comes from the server, so the button can target only this run's draft. #}
+  <div id="openui-card"
+       data-verified-draft-id="{{ verified.draft_id if verified and verified.status == 'pending_approval' else '' }}">
+    <noscript><p class="muted small">The card needs JavaScript. The facts above do not.</p></noscript>
+  </div>
+  <script type="application/json" id="openui-card-source">{{ answer.card|tojson }}</script>
+  <script src="/agent/static/openui-card.js" defer></script>
+</div>
+{% endif %}
 {% endblock %}

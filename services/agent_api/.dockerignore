@@ -1,0 +1,4 @@
+# The image needs only agent_api/ (which holds the built static/openui-card.js).
+# The bundle's Node sources and node_modules stay out of the build context.
+ui/
+tests/
