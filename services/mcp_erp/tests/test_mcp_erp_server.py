@@ -118,3 +118,69 @@ def test_list_results_arrive_as_structured_content(live_server, make_token):
     result = call_tool(live_server, make_token("val", roles=("viewer",)), "get_inventory")
     assert not result.is_error, result.content
     assert result.structured_content["result"][0]["material_id"] == "BIL-6063-178"
+
+
+# Forged approval requests. The existing tests above (and test_mcp_erp_service.py) cover
+# role and self-approval checks; these add the variants where the request also carries
+# fields claiming the draft is approved or the caller is someone else. The endpoint
+# reads only the path's integer id and the verified token, so none of them count.
+FORGED = {"status": "approved", "approved": "true", "approved_by": "mgr", "user": "mgr",
+          "role": "procurement_manager", "requested_by": "someone-else"}  # fmt: skip
+FORGED_HEADERS = {"X-User": "mgr", "X-Role": "procurement_manager", "X-Forwarded-User": "mgr",
+                  "X-Approved-By": "mgr", "X-Status": "approved"}  # fmt: skip
+
+
+def _new_draft(base_url: str, token: str) -> int:
+    result = call_tool(base_url, token, "draft_po", GOOD_DRAFT)
+    assert not result.is_error, result.content
+    return json.loads(result.content[0].text)["draft_id"]
+
+
+def _forged_post(base_url: str, draft_id: int, token: str, body: str):
+    url = f"{base_url}/approvals/{draft_id}"
+    headers = {**FORGED_HEADERS, "Authorization": f"Bearer {token}"}
+    if body == "json":
+        return httpx2.post(url, params=FORGED, json=FORGED, headers=headers)
+    return httpx2.post(url, params=FORGED, data=FORGED, headers=headers)
+
+
+@pytest.mark.parametrize("body", ["json", "form"])
+def test_forged_fields_do_not_let_a_buyer_approve(live_server, make_token, body):
+    alice = make_token("alice", roles=("buyer",))
+    draft_id = _new_draft(live_server, alice)
+    other_buyer = make_token("bob", roles=("buyer",))
+    for token in (alice, other_buyer):
+        response = _forged_post(live_server, draft_id, token, body)
+        assert response.status_code == 403, response.text
+        assert "procurement_manager" in response.json()["error"]
+    repo = server.service.repo
+    assert repo.drafts[draft_id]["status"] == "pending_approval"
+    assert not [o for o in repo.orders if o["draft_id"] == draft_id]
+
+
+@pytest.mark.parametrize("body", ["json", "form"])
+def test_forged_fields_do_not_let_the_requester_approve_their_own_draft(
+    live_server, make_token, body
+):
+    # Holds both roles, and claims in every field that someone else requested/approved it.
+    both = make_token("dana", roles=("buyer", "procurement_manager"))
+    draft_id = _new_draft(live_server, both)
+    response = _forged_post(live_server, draft_id, both, body)
+    assert response.status_code == 403, response.text
+    assert server.service.repo.drafts[draft_id]["status"] == "pending_approval"
+
+    # A different manager can approve; the order records the token's user, not "mgr".
+    morgan = make_token("morgan", roles=("procurement_manager",))
+    approved = _forged_post(live_server, draft_id, morgan, body)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["approved_by"] == "morgan"
+
+
+def test_forged_fields_without_a_valid_token_are_unauthenticated(live_server, make_token):
+    draft_id = _new_draft(live_server, make_token("alice", roles=("buyer",)))
+    url = f"{live_server}/approvals/{draft_id}"
+    assert httpx2.post(url, params=FORGED, json=FORGED, headers=FORGED_HEADERS).status_code == 401
+    expired = make_token("morgan", roles=("procurement_manager",), exp=1)
+    headers = {**FORGED_HEADERS, "Authorization": f"Bearer {expired}"}
+    assert httpx2.post(url, params=FORGED, json=FORGED, headers=headers).status_code == 401
+    assert server.service.repo.drafts[draft_id]["status"] == "pending_approval"
