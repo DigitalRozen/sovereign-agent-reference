@@ -1,0 +1,22 @@
+{
+  "name": "agent-api-openui-card",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Builds the vendored OpenUI draft card bundle for agent-api. See README.md.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@openuidev/lang-core": "1.3.0",
+    "@openuidev/react-lang": "1.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

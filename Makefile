@@ -1,4 +1,4 @@
-.PHONY: help doctor sync lint fmt test up down smoke creds demo audit reset-demo
+.PHONY: help doctor sync lint fmt test ui-test ui-build up down smoke creds demo audit reset-demo
 
 CLUSTER := sovereign-agent
 
@@ -21,6 +21,15 @@ fmt: ## Auto-format
 
 test: ## Run unit tests (no cluster needed)
 	uv run pytest -q -m "not cluster"
+
+# The OpenUI card bundle (ADR-0011). Needs Node; not part of `make test`.
+UI_NPM := cd services/agent_api/ui && OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
+
+ui-test: ## Node tests for the OpenUI card (needs Node 22+)
+	$(UI_NPM) npm ci --ignore-scripts --no-audit --no-fund && npm test
+
+ui-build: ## Rebuild the vendored OpenUI bundle and its sha256 (needs Node 22+)
+	$(UI_NPM) npm ci --ignore-scripts --no-audit --no-fund && node build.mjs
 
 up: ## Create the local k3d cluster and deploy everything
 	./scripts/up.sh
