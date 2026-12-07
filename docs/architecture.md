@@ -2,6 +2,12 @@
 
 ## Components and trust boundaries
 
+![Components and trust boundaries: Traefik is the only ingress into the k3s cluster and routes /auth to Keycloak and /agent to agent-api; agent-api forwards the user's gateway key to LiteLLM and the user's token to mcp-erp and the sandbox runner, which verify it against Keycloak; each path uses its own Postgres role; model-written Python runs as a Job in the sandbox namespace with deny-all network.](diagrams/architecture-components-and-trust-boundaries.png)
+
+*mcp-erp and the sandbox runner verify the user's token themselves, and each path has its own database role.*
+
+<details><summary>Mermaid source (text fallback)</summary>
+
 ```mermaid
 flowchart LR
     subgraph browser[Browser]
@@ -46,6 +52,8 @@ flowchart LR
     SR -->|ai_writer: audit| PG
     AG -->|audit_reader / ai_reader| PG
 ```
+
+</details>
 
 There is no Ingress for the gateway, the MCP server or the sandbox runner. Only Keycloak and the agent UI are reachable from outside the cluster.
 

@@ -26,7 +26,17 @@ A buyer at *Tarnwick Components* (a fictional industrial-parts maker that extrud
 5. A **procurement manager** logs in and approves. Only now does one ERP order exist (37,050 EUR). The buyer cannot approve it, and nobody can approve their own draft.
 6. The **append-only audit log** shows every step, allowed or refused.
 
+![Demo scenario swimlane: alice asks, the injected 250,000 kg draft is denied by tool policy, the 13,000 kg draft waits as pending_approval, morgan approves with their own token, one ERP order exists, and audit.events records every step.](docs/diagrams/scenario-flow.png)
+
+*The injected order is refused. One order exists, after a human approves.*
+
 ## Architecture
+
+![Architecture: the browser reaches Keycloak and agent-api; agent-api calls the LiteLLM gateway with the user's key, and mcp-erp and the sandbox runner with the user's token; the runner starts a network-less sandbox Job; all three use Postgres.](docs/diagrams/architecture.png)
+
+*Every control sits outside the model.*
+
+<details><summary>Mermaid source (text fallback)</summary>
 
 ```mermaid
 flowchart LR
@@ -41,6 +51,8 @@ flowchart LR
     SR --> PG
     AG --> PG
 ```
+
+</details>
 
 Details, trust boundaries and a step-by-step request walk-through are in [docs/architecture.md](docs/architecture.md).
 
