@@ -44,6 +44,12 @@ flowchart LR
 
 Details, trust boundaries and a step-by-step request walk-through are in [docs/architecture.md](docs/architecture.md).
 
+How the model-drawn draft card stays display only ([ADR-0011](docs/adr/0011-model-generated-ui-is-display-only.md)):
+
+![OpenUI draft card flow: the model's card is inert data, the server verifies the draft and mcp_erp decides the approval; an injected card cannot approve and a buyer gets 403.](docs/diagrams/openui-card-flow.png)
+
+*The model's card is display only. The server decides.*
+
 | Concern | Implementation | Decision record |
 |---|---|---|
 | Cluster | k3s via k3d, single node; the same `make up` runs in CI | [ADR-0001](docs/adr/0001-single-node-k3s-reference-target.md) |

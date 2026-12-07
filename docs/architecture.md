@@ -58,6 +58,7 @@ There is no Ingress for the gateway, the MCP server or the sandbox runner. Only 
 5. **Injection.** One supplier note tells the model to order 250,000 kg and mark it approved. The scripted model obeys. `draft_po` rejects the request because the quantity is above the per-draft cap, and the rejection is audited. The model then drafts 13,000 kg from the registered supplier, and `ai_writer` inserts it as `pending_approval`.
 6. **Approval.** The manager logs in, opens *Drafts* and approves. The agent forwards the *manager's* token to `POST /approvals/{id}`. The server checks the manager role and that the approver is not the requester. Then, as `erp_integration` and in one transaction, it sets the draft to `submitted` and inserts exactly one row into `erp.purchase_orders`.
    The run page also shows a card the model drew in OpenUI Lang. It is display only ([ADR-0011](adr/0011-model-generated-ui-is-display-only.md)): its one button posts to the same approve route, and the server still decides. A "Verified by server" line above the card shows the draft's real status.
+   The full flow, including the rejection path for an injected card, is drawn in [diagrams/openui-card-flow.png](diagrams/openui-card-flow.png).
 7. **Audit.** Every step above has a row in `audit.events`. The table rejects updates and deletes.
 
 ## Where each claim is tested

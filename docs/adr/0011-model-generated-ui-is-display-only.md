@@ -22,6 +22,12 @@ The card is **display only**. Its one action is a request to the server, and the
 - **Vendored, pinned bundle.** `services/agent_api/ui` pins exact versions with a lockfile, installs with `npm ci --ignore-scripts`, and builds one self-contained file, `agent_api/static/openui-card.js`, committed with its SHA-256. The image and `make test` need no Node, and the browser loads nothing from outside the app.
 - **No telemetry.** `@openuidev/lang-core` sends install telemetry to PostHog in a `postinstall` script, and has opt-in runtime telemetry in the parser. Installs skip scripts and set `OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1`. The build removes the runtime telemetry code and replaces `@openuidev/devtools` (which loads a script from a CDN) with a stub. A check fails the build if the bundle contains network APIs, telemetry or unexpected URLs.
 
+## Flow
+
+![Swimlane of the OpenUI draft card: the untrusted model's card is extracted as inert data, shown below a server-verified line, and approval goes through mcp_erp with the manager's own token; an injected card renders inert and a buyer's approval gets 403, both audited.](../diagrams/openui-card-flow.png)
+
+*The card is display only: everything right of the trust boundary is decided by the server. Source: [openui-card-flow.html](../diagrams/openui-card-flow.html).*
+
 ## Consequences
 
 - A prompt-injected model can draw a wrong card. It cannot approve, cannot point the button at a draft the run did not create, and cannot make the browser load or send anything outside the app. The tests forge such cards (`services/agent_api/tests/test_openui_card.py`, `services/agent_api/ui/test/card.test.mjs`).
