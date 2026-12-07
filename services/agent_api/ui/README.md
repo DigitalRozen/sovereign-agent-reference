@@ -24,7 +24,7 @@ sha256sum ../agent_api/static/openui-card.js
 cat ../agent_api/static/openui-card.js.sha256
 ```
 
-Current SHA-256: `66ff021d8205aafaa19b325c3c5fc994b1bcaef20dc4d9821ec5187e936e2923` (520,996 bytes, 158 KB gzipped). Two clean `npm ci --ignore-scripts && node build.mjs` runs produced this same hash on Linux x64 with Node 24.22.1. A Node test also checks that the committed file matches its `.sha256` file and passes the bundle check.
+Current SHA-256: `a16c0c08f813f5bd5d2efe19f0525b0c3e3ad9b6c70d5dd15c6e22024e6298da` (521,375 bytes, 158 KB gzipped). Two clean `npm ci --ignore-scripts && node build.mjs` runs produced this same hash on Linux x64 with Node 24.22.1. A Node test also checks that the committed file matches its `.sha256` file and passes the bundle check.
 
 ## Pinned versions
 
@@ -58,7 +58,7 @@ Bundle size by package (minified): react-dom 205 KB, zod 186 KB, lang-core 79 KB
 ## Files
 
 - `src/library.js`: the only components a model may use (`Card`, `Stat`, `Badge`, `Text`, `RequestApproval`).
-- `src/main.js`: mounts the card from the page's JSON data.
+- `src/main.js`: mounts the card from the page JSON and reads the approval form token from the server-rendered `data-csrf-token`.
 - `src/zod-config.js`: turns off zod's JIT before any schema exists (first import).
 - `src/devtools-stub.js`, `src/zod-locales-en-only.js`: build-time replacements.
 - `build.mjs`, `check-bundle.mjs`: build and scan.

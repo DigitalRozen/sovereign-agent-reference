@@ -135,6 +135,32 @@ class Element extends Node {
   get id() {
     return this.getAttribute("id") ?? "";
   }
+  // Form control properties react-dom sets on <input>. type, name and defaultValue
+  // reflect to attributes as in a browser; value is the live value a form submits.
+  get type() {
+    return this.getAttribute("type") ?? "";
+  }
+  set type(value) {
+    this.setAttribute("type", value);
+  }
+  get name() {
+    return this.getAttribute("name") ?? "";
+  }
+  set name(value) {
+    this.setAttribute("name", value);
+  }
+  get defaultValue() {
+    return this.getAttribute("value") ?? "";
+  }
+  set defaultValue(value) {
+    this.setAttribute("value", value);
+  }
+  get value() {
+    return this._value ?? this.defaultValue;
+  }
+  set value(value) {
+    this._value = String(value);
+  }
   get outerHTML() {
     const attrs = [...this.attributes].map(([k, v]) => ` ${k}="${escapeHtml(v)}"`).join("");
     const inner = this.childNodes.map((c) => (c.nodeType === TEXT ? escapeHtml(c.data) : c.outerHTML)).join("");
@@ -183,11 +209,12 @@ function escapeHtml(value) {
 }
 
 /** Builds the run page's card markup: the mount point and the JSON source script. */
-function runPage(cardSource, verifiedDraftId) {
+function runPage(cardSource, verifiedDraftId, csrfToken) {
   const document = new Document();
   const target = document.createElement("div");
   target.setAttribute("id", "openui-card");
   target.setAttribute("data-verified-draft-id", verifiedDraftId);
+  target.setAttribute("data-csrf-token", csrfToken);
   const source = document.createElement("script");
   source.setAttribute("id", "openui-card-source");
   source.setAttribute("type", "application/json");
@@ -237,8 +264,10 @@ function trappedContext() {
   return { context, dynamicCode };
 }
 
-async function runBundle(cardSource, verifiedDraftId) {
-  const { document, target } = runPage(cardSource, verifiedDraftId);
+const TOKEN = "Server-Session-Token_0123456789abcdefghijklm";
+
+async function runBundle(cardSource, verifiedDraftId, csrfToken = TOKEN) {
+  const { document, target } = runPage(cardSource, verifiedDraftId, csrfToken);
   const { context, dynamicCode } = trappedContext();
   const errors = [];
   const window = vm.runInContext("globalThis", context);
@@ -282,7 +311,26 @@ async function runBundle(cardSource, verifiedDraftId) {
     await new Promise((resolve) => setImmediate(resolve));
   }
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
-  return { html: target.innerHTML, dynamicCode, errors };
+  return { html: target.innerHTML, fields: formFields(target), dynamicCode, errors };
+}
+
+/** What each <form> in the card would submit: [{ action, fields: [[name, value], ...] }]. */
+function formFields(root) {
+  const forms = [];
+  const inputs = (node) =>
+    node.childNodes.flatMap((c) => (c.nodeType !== ELEMENT ? [] : c.localName === "input" ? [c] : inputs(c)));
+  const walk = (node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType !== ELEMENT) continue;
+      if (child.localName === "form") {
+        forms.push({ action: child.getAttribute("action"), fields: inputs(child).map((i) => [i.name, i.value]) });
+      } else {
+        walk(child);
+      }
+    }
+  };
+  walk(root);
+  return forms;
 }
 
 test("the trap records zod's eval probe and the other string-to-code paths", () => {
@@ -304,17 +352,42 @@ test("the trap records zod's eval probe and the other string-to-code paths", () 
 });
 
 test("the built bundle renders the scripted card without building code from strings", async () => {
-  const { html, dynamicCode, errors } = await runBundle(SCRIPTED, "7");
+  const { html, fields, dynamicCode, errors } = await runBundle(SCRIPTED, "7");
   for (const text of ["Draft purchase order #7", "pending_approval", "13,000 kg", "37,050 EUR"]) {
     assert.ok(html.includes(text), `card shows ${text}: ${html.slice(0, 300)}`);
   }
   assert.match(html, /<form[^>]* action="\/agent\/drafts\/7\/approve"/);
+  // The built bundle takes the token from data-csrf-token and adds it as the one field.
+  const inputs = html.match(/<input[^>]*>/g) ?? [];
+  assert.equal(inputs.length, 1);
+  assert.match(inputs[0], /type="hidden"/);
+  assert.deepEqual(fields, [{ action: "/agent/drafts/7/approve", fields: [["csrf_token", TOKEN]] }]);
   assert.deepEqual(
     dynamicCode.map((c) => `${c.name}(${c.args.join(", ")})\n${c.stack}`),
     [],
     "no Function/eval call, so no CSP violation report",
   );
   assert.deepEqual(errors, []);
+});
+
+test("the built bundle ignores a token in model output and needs the page's token", async () => {
+  const forged = [
+    'root = Card("x", [a, b])',
+    'a = RequestApproval(7, "model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")',
+    'b = Text("csrf_token=model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")',
+  ].join("\n");
+  const { html, fields } = await runBundle(forged, "7");
+  assert.ok(fields.length >= 1, html.slice(0, 300));
+  for (const form of fields) {
+    assert.deepEqual(form, { action: "/agent/drafts/7/approve", fields: [["csrf_token", TOKEN]] });
+  }
+  assert.doesNotMatch(html, /value="model-token/);
+
+  for (const bad of ["", "short", `${TOKEN}"><b>`]) {
+    const { html: noToken } = await runBundle(SCRIPTED, "7", bad);
+    assert.ok(noToken.includes("<section"), noToken.slice(0, 300));
+    assert.doesNotMatch(noToken, /<form|<input/, bad);
+  }
 });
 
 test("a forged card does not reach a Function/eval path either", async () => {

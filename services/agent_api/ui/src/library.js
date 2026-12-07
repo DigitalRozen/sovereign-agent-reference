@@ -4,9 +4,11 @@
 // - Everything the model writes is rendered as React text. No HTML, no markdown,
 //   no links, no images, no styles from the model.
 // - There is one action: RequestApproval(draftId). It becomes a plain HTML form that
-//   POSTs to a fixed path, /agent/drafts/<int>/approve, with no fields. The id must be
-//   a positive integer and equal the draft id the server verified for this run;
-//   otherwise the button is rendered disabled.
+//   POSTs to a fixed path, /agent/drafts/<int>/approve. The id must be a positive
+//   integer and equal the draft id the server verified for this run; otherwise the
+//   button is rendered disabled.
+// - The form's only field is the session's CSRF token, from the page (CsrfToken), never
+//   from the model. Without a well-formed token the button is rendered disabled.
 // - The server decides. It checks the user's own token, the role and "no self-approval"
 //   (ADR-0004). A card that claims "approved" changes nothing.
 //
@@ -32,6 +34,14 @@ export const VerifiedDraftId = createContext(null);
 
 export function isDraftId(value) {
   return Number.isSafeInteger(value) && value > 0;
+}
+
+/** The session's CSRF token, from the server-rendered page. Not from the model. */
+export const CsrfToken = createContext(null);
+
+/** Shape of the server's tokens: secrets.token_urlsafe(32) is 43 URL-safe characters. */
+export function isCsrfToken(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{32,128}$/.test(value);
 }
 
 /** The single URL template a card can submit to. */
@@ -87,19 +97,21 @@ const Text = defineComponent({
   component: ({ props }) => h("p", { className: "oui-text" }, text(props.content)),
 });
 
+function unavailable(reason) {
+  return h("button", { type: "button", className: "oui-action", disabled: true }, `Approval unavailable: ${reason}`);
+}
+
 function RequestApprovalView({ props }) {
   const verified = useContext(VerifiedDraftId);
+  const csrfToken = useContext(CsrfToken);
+  // Only draftId is read from the model. Any other argument it passes is ignored.
   const draftId = props.draftId;
-  if (!isDraftId(draftId) || draftId !== verified) {
-    return h(
-      "button",
-      { type: "button", className: "oui-action", disabled: true },
-      "Approval unavailable: draft not verified by the server",
-    );
-  }
+  if (!isDraftId(draftId) || draftId !== verified) return unavailable("draft not verified by the server");
+  if (!isCsrfToken(csrfToken)) return unavailable("no session token on this page");
   return h(
     "form",
     { method: "post", action: approveUrl(draftId), className: "oui-action-form" },
+    h("input", { type: "hidden", name: "csrf_token", value: csrfToken }),
     h("button", { type: "submit", className: "oui-action" }, "Approve (manager only)"),
     h(
       "span",
