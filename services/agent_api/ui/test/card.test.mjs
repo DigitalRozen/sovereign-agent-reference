@@ -5,6 +5,7 @@
 // text only and drops every action except the verified RequestApproval.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -56,6 +57,34 @@ function urlAttributes(html) {
     (m) => `${m[1]}=${m[2]}`,
   );
 }
+
+test("the committed prompt matches the generated allowlist", () => {
+  const committed = readFileSync(new URL("../../agent_api/card_prompt.txt", import.meta.url), "utf8");
+  const generated = execFileSync(process.execPath, [join(here, "../gen-prompt.mjs"), "--stdout"], {
+    encoding: "utf8",
+    env: { ...process.env, OPENUI_RUNTIME_TELEMETRY_ENABLED: "1" },
+  });
+  assert.equal(committed, generated);
+  const signatures = [...generated.matchAll(/^([A-Z]\w*)\([^\n]*\)\. /gm)].map((match) => match[1]);
+  assert.deepEqual(signatures, Object.keys(library.components));
+  assert.doesNotMatch(generated, /\b(?:Button|Image|Markdown|OpenUrl|ToAssistant|Query|Mutation)\b/);
+});
+
+test("the prompt example parses and renders a single request for its verified draft", () => {
+  const prompt = readFileSync(new URL("../../agent_api/card_prompt.txt", import.meta.url), "utf8");
+  const example = prompt.match(/^```openui\n([\s\S]+?)\n^```$/m);
+  assert.ok(example);
+  const source = example[1];
+  const result = parser.parse(source);
+  assert.deepEqual(result.meta.errors, []);
+  assert.deepEqual(result.meta.unresolved, []);
+  assert.equal(result.meta.incomplete, false);
+  assert.equal(result.root.typeName, "Card");
+  const html = render(source, 42);
+  assert.match(html, /Pending human approval/);
+  assert.deepEqual(urlAttributes(html), ["action=/agent/drafts/42/approve"]);
+  assert.deepEqual(html.match(/<input[^>]*>/g), [HIDDEN]);
+});
 
 test("the scripted scenario's card is valid OpenUI Lang", () => {
   const result = parser.parse(SCRIPTED);

@@ -15,11 +15,27 @@ from urllib.parse import unquote
 
 import pytest
 from agent_api import web
-from agent_api.agent import Run, Step
+from agent_api.agent import SYSTEM_PROMPT, Run, Step
 from agent_api.config import settings
 from agent_api.oidc import User
 from agent_api.openui import MAX_CARD_CHARS, draft_from_steps, split_answer
 from fastapi.testclient import TestClient
+
+
+def test_system_prompt_contains_a_draft_card_example():
+    assert "## Draft card (OpenUI Lang)" in SYSTEM_PROMPT
+    assert "Never claim approval" in SYSTEM_PROMPT
+    assert "exactly one fenced ```openui block" in SYSTEM_PROMPT
+    _, example = SYSTEM_PROMPT.split("Example final answer", maxsplit=1)
+    answer = split_answer(example.split("\n\n", maxsplit=1)[1])
+    assert (
+        answer.text
+        == "I created draft purchase order #42 for 120 units. It is pending human approval."
+    )
+    assert answer.card is not None
+    assert answer.card.startswith('root = Card("Draft purchase order #42"')
+    assert answer.card.endswith("approval = RequestApproval(42)")
+
 
 ALICE = User("alice", frozenset({"buyer"}), "alice-own-token", 2**31)
 MORGAN = User("morgan", frozenset({"procurement_manager"}), "morgan-own-token", 2**31)
