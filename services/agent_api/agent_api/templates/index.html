@@ -13,6 +13,7 @@
   <div class="card">
     <h1>Ask the procurement agent</h1>
     <form method="post" action="/agent/ask">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <textarea name="question">We are short on 6063 billet for the open window and solar orders. Check stock and prepare a purchase order if we need one.</textarea>
       <p><button>Run agent</button>
          <span class="muted small">Model behind the gateway: <code>{{ model }}</code></span></p>

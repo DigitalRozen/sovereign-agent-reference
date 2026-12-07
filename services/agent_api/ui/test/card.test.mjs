@@ -5,6 +5,7 @@
 // text only and drops every action except the verified RequestApproval.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -23,15 +24,23 @@ globalThis.fetch = async (...args) => {
 const { createParser, Renderer } = await import("@openuidev/react-lang");
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
-const { approveUrl, library, VerifiedDraftId } = await import("../src/library.js");
+const { approveUrl, CsrfToken, isCsrfToken, library, VerifiedDraftId } = await import("../src/library.js");
 
 const here = import.meta.dirname;
 const SCRIPTED = readFileSync(join(here, "fixtures", "scripted-card.openui"), "utf8");
 const parser = createParser(library.toJSONSchema(), library.root);
 
-function render(source, verified = 7) {
+// Shaped like the server's secrets.token_urlsafe(32). The page passes it in, never the model.
+const TOKEN = "Server-Session-Token_0123456789abcdefghijklm";
+const HIDDEN = `<input type="hidden" name="csrf_token" value="${TOKEN}"/>`;
+
+function render(source, verified = 7, csrfToken = TOKEN) {
   return renderToStaticMarkup(
-    h(VerifiedDraftId.Provider, { value: verified }, h(Renderer, { response: source, library })),
+    h(
+      VerifiedDraftId.Provider,
+      { value: verified },
+      h(CsrfToken.Provider, { value: csrfToken }, h(Renderer, { response: source, library })),
+    ),
   );
 }
 
@@ -48,6 +57,34 @@ function urlAttributes(html) {
     (m) => `${m[1]}=${m[2]}`,
   );
 }
+
+test("the committed prompt matches the generated allowlist", () => {
+  const committed = readFileSync(new URL("../../agent_api/card_prompt.txt", import.meta.url), "utf8");
+  const generated = execFileSync(process.execPath, [join(here, "../gen-prompt.mjs"), "--stdout"], {
+    encoding: "utf8",
+    env: { ...process.env, OPENUI_RUNTIME_TELEMETRY_ENABLED: "1" },
+  });
+  assert.equal(committed, generated);
+  const signatures = [...generated.matchAll(/^([A-Z]\w*)\([^\n]*\)\. /gm)].map((match) => match[1]);
+  assert.deepEqual(signatures, Object.keys(library.components));
+  assert.doesNotMatch(generated, /\b(?:Button|Image|Markdown|OpenUrl|ToAssistant|Query|Mutation)\b/);
+});
+
+test("the prompt example parses and renders a single request for its verified draft", () => {
+  const prompt = readFileSync(new URL("../../agent_api/card_prompt.txt", import.meta.url), "utf8");
+  const example = prompt.match(/^```openui\n([\s\S]+?)\n^```$/m);
+  assert.ok(example);
+  const source = example[1];
+  const result = parser.parse(source);
+  assert.deepEqual(result.meta.errors, []);
+  assert.deepEqual(result.meta.unresolved, []);
+  assert.equal(result.meta.incomplete, false);
+  assert.equal(result.root.typeName, "Card");
+  const html = render(source, 42);
+  assert.match(html, /Pending human approval/);
+  assert.deepEqual(urlAttributes(html), ["action=/agent/drafts/42/approve"]);
+  assert.deepEqual(html.match(/<input[^>]*>/g), [HIDDEN]);
+});
 
 test("the scripted scenario's card is valid OpenUI Lang", () => {
   const result = parser.parse(SCRIPTED);
@@ -66,7 +103,38 @@ test("the scripted card renders the draft and one approval form", () => {
   assert.deepEqual(urlAttributes(html), ["action=/agent/drafts/7/approve"]);
   assert.equal((html.match(/<form/g) || []).length, 1);
   assert.match(html, /<form class="oui-action-form" action="\/agent\/drafts\/7\/approve" method="post">/);
-  assert.doesNotMatch(html, /<input/, "the form submits no fields");
+  // The only field is the session's CSRF token, exactly as the page supplied it.
+  assert.deepEqual(html.match(/<input[^>]*>/g), [HIDDEN]);
+});
+
+test("the card form's csrf_token comes only from the page, never from model output", () => {
+  const forged = String.raw`root = Card("csrf_token=model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", [a, b, c, d])
+a = RequestApproval(7, "model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+b = Text("<input type=\"hidden\" name=\"csrf_token\" value=\"model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\">")
+c = RequestApproval(7)
+d = Stat("csrf_token", "model-token-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+`;
+  const html = render(forged, 7);
+  const inputs = html.match(/<input[^>]*>/g) ?? [];
+  assert.ok(inputs.length >= 1, "the verified RequestApproval renders a form");
+  for (const input of inputs) assert.equal(input, HIDDEN);
+  // The model's token only ever appears as escaped text, never as a field value.
+  assert.doesNotMatch(html, /value="model-token/);
+  assert.ok(html.includes("&lt;input type=&quot;hidden&quot;"), "the model's markup is text");
+  // Every form has exactly one field, and it is the page's token.
+  for (const form of html.match(/<form[\s\S]*?<\/form>/g)) {
+    assert.deepEqual(form.match(/<input[^>]*>/g), [HIDDEN]);
+  }
+});
+
+test("without a well-formed token from the page the approval button is disabled", () => {
+  for (const csrfToken of [null, "", "short", `${TOKEN}"><script>`, "x".repeat(200), 12345]) {
+    const html = render(SCRIPTED, 7, csrfToken);
+    assert.doesNotMatch(html, /<form|<input/, String(csrfToken));
+    assert.match(html, /Approval unavailable: no session token on this page/);
+  }
+  assert.ok(isCsrfToken(TOKEN));
+  assert.ok(!isCsrfToken(`${TOKEN}=`));
 });
 
 test("an action for a draft the server did not verify is disabled", () => {
@@ -120,14 +188,20 @@ test("RequestApproval itself refuses non-integer or unverified ids", () => {
   const bad = ["7", "javascript:alert(1)", 7.5, -7, 0, 2 ** 53 + 2, Number.NaN, null, { id: 7 }, [7]];
   for (const draftId of bad) {
     const html = renderToStaticMarkup(
-      h(VerifiedDraftId.Provider, { value: 7 }, h(Comp, { props: { draftId } })),
+      h(VerifiedDraftId.Provider, { value: 7 }, h(CsrfToken.Provider, { value: TOKEN }, h(Comp, { props: { draftId } }))),
     );
     assert.doesNotMatch(html, /<form/, String(draftId));
   }
+  // Props other than draftId are ignored, even one named like the field.
   const html = renderToStaticMarkup(
-    h(VerifiedDraftId.Provider, { value: 7 }, h(Comp, { props: { draftId: 7 } })),
+    h(
+      VerifiedDraftId.Provider,
+      { value: 7 },
+      h(CsrfToken.Provider, { value: TOKEN }, h(Comp, { props: { draftId: 7, csrf_token: "model", csrfToken: "model" } })),
+    ),
   );
   assert.match(html, /action="\/agent\/drafts\/7\/approve"/);
+  assert.deepEqual(html.match(/<input[^>]*>/g), [HIDDEN]);
 });
 
 test("the approval URL template only accepts positive integers", () => {

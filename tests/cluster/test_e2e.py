@@ -52,6 +52,17 @@ class Browser:
     def post(self, url: str, **kwargs) -> httpx.Response:
         return self.request("POST", url, **kwargs)
 
+    def csrf_token(self, page: str = "/agent/") -> str:
+        """The session's CSRF token, read from a form on a page, like a browser submits it."""
+        text = self.get(page).text
+        match = re.search(r'<input type="hidden" name="csrf_token" value="([^"]+)">', text)
+        assert match, "no CSRF token on the page (not logged in?)"
+        return html.unescape(match.group(1))
+
+    def submit(self, url: str, **fields) -> httpx.Response:
+        """POST a form of this app with the session's CSRF token, as the page would."""
+        return self.post(url, data={"csrf_token": self.csrf_token(), **fields})
+
 
 def browser_login(username: str, password: str) -> Browser:
     """Real authorization-code + PKCE login through the Keycloak login form."""
@@ -73,7 +84,9 @@ def browser_login(username: str, password: str) -> Browser:
 
 def test_logout_ends_the_identity_provider_session(passwords):
     browser = browser_login("alice", passwords["alice"])
-    home = browser.post("/agent/logout")
+    forged = browser.post("/agent/logout", data={"csrf_token": "forged"})
+    assert forged.status_code == 403, "logout without the session's CSRF token"
+    home = browser.submit("/agent/logout")
     assert home.status_code == 200 and str(home.url).endswith("/agent/"), home.text[:300]
     assert "Log in" in home.text and "alice ·" not in home.text
     # With only the app cookie cleared, Keycloak would sign alice straight back in here.
@@ -122,12 +135,14 @@ def test_manager_approves_in_the_ui_and_exactly_one_order_exists(alice_run, pass
     draft_id = int(re.search(r"#(\d+)", alice_run["answer"]).group(1))
 
     alice = browser_login("alice", passwords["alice"])
-    refused = alice.post(f"/agent/drafts/{draft_id}/approve")
+    refused = alice.submit(f"/agent/drafts/{draft_id}/approve")
     assert "not approved (403)" in html.unescape(refused.text)
 
     morgan = browser_login("morgan", passwords["morgan"])
     assert f"<td>{draft_id}</td>" in morgan.get("/agent/drafts").text
-    approved = morgan.post(f"/agent/drafts/{draft_id}/approve")
+    without_token = morgan.post(f"/agent/drafts/{draft_id}/approve")
+    assert without_token.status_code == 403, "approval without the session's CSRF token"
+    approved = morgan.submit(f"/agent/drafts/{draft_id}/approve")
     assert f"Draft #{draft_id} approved" in html.unescape(approved.text)
 
     order = psql.run(

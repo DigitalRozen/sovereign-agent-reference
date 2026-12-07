@@ -51,9 +51,11 @@
      "approved". It cannot approve: the button only asks the server, which checks your
      role and that you did not request the draft.</p>
   {# The card source is data: JSON-encoded and HTML-escaped by tojson, never executed.
-     The verified id comes from the server, so the button can target only this run's draft. #}
+     The verified id and the CSRF token come from the server, so the button can target
+     only this run's draft, and the model can neither see nor set the token. #}
   <div id="openui-card"
-       data-verified-draft-id="{{ verified.draft_id if verified and verified.status == 'pending_approval' else '' }}">
+       data-verified-draft-id="{{ verified.draft_id if verified and verified.status == 'pending_approval' else '' }}"
+       data-csrf-token="{{ csrf_token }}">
     <noscript><p class="muted small">The card needs JavaScript. The facts above do not.</p></noscript>
   </div>
   <script type="application/json" id="openui-card-source">{{ answer.card|tojson }}</script>

@@ -28,8 +28,8 @@ UI_NPM := cd services/agent_api/ui && OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 ui-test: ## Node tests for the OpenUI card (needs Node 22+)
 	$(UI_NPM) npm ci --ignore-scripts --no-audit --no-fund && npm test
 
-ui-build: ## Rebuild the vendored OpenUI bundle and its sha256 (needs Node 22+)
-	$(UI_NPM) npm ci --ignore-scripts --no-audit --no-fund && node build.mjs
+ui-build: ## Rebuild the OpenUI bundle, sha256 and card prompt (needs Node 22+)
+	$(UI_NPM) npm ci --ignore-scripts --no-audit --no-fund && node build.mjs && OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 node gen-prompt.mjs
 
 up: ## Create the local k3d cluster and deploy everything
 	./scripts/up.sh

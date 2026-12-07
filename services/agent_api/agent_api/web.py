@@ -1,5 +1,6 @@
 """Server-rendered UI and a small JSON API, all under /agent."""
 
+import logging
 import secrets
 import time
 from pathlib import Path
@@ -21,6 +22,8 @@ from .oidc import TokenVerifier, User, exchange_code, login_request, logout_url
 from .openui import VerifiedDraft, draft_from_steps, split_answer
 
 COOKIE = "agent_sid"
+CSRF_FIELD = "csrf_token"
+log = logging.getLogger(__name__)
 
 app = FastAPI(title="agent-api", docs_url=None, redoc_url=None, openapi_url=None)
 router = APIRouter(prefix="/agent")
@@ -30,6 +33,7 @@ verifier = TokenVerifier(settings)
 
 # In-memory state: fine for a single-replica demo, documented as a limitation.
 sessions: dict[str, User] = {}
+csrf_tokens: dict[str, str] = {}  # session id -> CSRF token for the session's forms
 id_tokens: dict[str, str] = {}  # session id -> ID token, used as id_token_hint on logout
 pending_logins: dict[str, str] = {}  # state -> PKCE verifier
 runs: dict[str, Run] = {}
@@ -46,6 +50,68 @@ def require_user(request: Request) -> User:
     user = session_user(request)
     if user is None:
         raise HTTPException(303, headers={"Location": "/agent/login"})
+    return user
+
+
+def start_session(user: User, id_token: str | None = None) -> str:
+    """A new session: random id, the user, and a CSRF token for its forms."""
+    sid = secrets.token_urlsafe(32)
+    sessions[sid] = user
+    csrf_tokens[sid] = secrets.token_urlsafe(32)
+    if id_token:
+        id_tokens[sid] = id_token
+    return sid
+
+
+def end_session(sid: str) -> str | None:
+    """Forget the session and its CSRF token. Returns the ID token, if any."""
+    sessions.pop(sid, None)
+    csrf_tokens.pop(sid, None)
+    return id_tokens.pop(sid, None)
+
+
+def app_origin() -> str:
+    """The app's own public origin, taken from the OIDC redirect URI."""
+    return _origin(settings.redirect_uri)
+
+
+def check_csrf(request: Request, submitted: str) -> None:
+    """Synchronizer-token check for a cookie-authenticated form POST. Raises 403.
+
+    - Origin, when the browser sends it, must be the app's own origin. Without Origin,
+      a Referer, when sent, must be from the app's own origin. Neither header is
+      required: some clients and privacy settings omit both, and the token below is
+      the real check.
+    - The submitted csrf_token form field must equal the token stored for this
+      session (constant-time compare). Missing, empty or other-session tokens fail.
+    Nothing secret is logged: only the path and which check failed.
+    """
+    origin = request.headers.get("origin")
+    referer = request.headers.get("referer")
+    if origin is not None:
+        if origin != app_origin():
+            _csrf_reject(request, "cross-origin Origin header")
+    elif referer and _origin(referer) != app_origin():
+        _csrf_reject(request, "cross-origin Referer header")
+    expected = csrf_tokens.get(request.cookies.get(COOKIE, ""), "")
+    if not expected or not submitted:
+        _csrf_reject(request, "missing token")
+    if not secrets.compare_digest(submitted.encode(), expected.encode()):
+        _csrf_reject(request, "token mismatch")
+
+
+def _csrf_reject(request: Request, reason: str) -> None:
+    log.warning("CSRF check failed on %s %s: %s", request.method, request.url.path, reason)
+    raise HTTPException(403, "CSRF check failed")
+
+
+def require_csrf(
+    request: Request,
+    csrf_token: str = Form(default=""),
+    user: User = Depends(require_user),
+) -> User:
+    """For state-changing browser forms. No session: 303 to login (from require_user)."""
+    check_csrf(request, csrf_token)
     return user
 
 
@@ -80,7 +146,11 @@ CONTENT_SECURITY_POLICY = "; ".join(
 
 
 def render(request: Request, name: str, user: User | None, **context) -> HTMLResponse:
-    response = templates.TemplateResponse(request, name, {"user": user, **context})
+    # Every form on the page that changes state carries the session's CSRF token.
+    csrf_token = csrf_tokens.get(request.cookies.get(COOKIE, ""), "") if user else ""
+    response = templates.TemplateResponse(
+        request, name, {"user": user, "csrf_token": csrf_token, **context}
+    )
     response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
@@ -119,19 +189,19 @@ async def callback(code: str = "", state: str = ""):
     user = await anyio.to_thread.run_sync(verifier.user, token)
     if user is None:
         raise HTTPException(401, "token verification failed")
-    sid = secrets.token_urlsafe(32)
-    sessions[sid] = user
-    id_tokens[sid] = id_token
+    sid = start_session(user, id_token)
     response = RedirectResponse("/agent/", status_code=303)
     response.set_cookie(COOKIE, sid, httponly=True, samesite="lax", path="/agent")
     return response
 
 
 @router.post("/logout")
-def logout(request: Request):
+def logout(request: Request, csrf_token: str = Form(default="")):
     sid = request.cookies.get(COOKIE, "")
-    sessions.pop(sid, None)
-    id_token = id_tokens.pop(sid, None)
+    if sid in sessions:
+        # Only a live session can be ended, and only from this app's own form.
+        check_csrf(request, csrf_token)
+    id_token = end_session(sid)
     # Without ending the Keycloak session, the next login would silently return the same user.
     target = logout_url(settings, id_token) if id_token else "/agent/"
     response = RedirectResponse(target, status_code=303)
@@ -140,7 +210,7 @@ def logout(request: Request):
 
 
 @router.post("/ask")
-async def ask(question: str = Form(...), user: User = Depends(require_user)):
+async def ask(question: str = Form(...), user: User = Depends(require_csrf)):
     run = await run_agent(settings, user, question)
     runs[run.id] = run
     return RedirectResponse(f"/agent/runs/{run.id}", status_code=303)
@@ -191,7 +261,7 @@ async def drafts(request: Request, message: str = "", user: User = Depends(requi
 
 
 @router.post("/drafts/{draft_id}/approve")
-async def approve(draft_id: int, user: User = Depends(require_user)):
+async def approve(draft_id: int, user: User = Depends(require_csrf)):
     # The manager's own token goes to the ERP server, which makes the decision.
     async with httpx.AsyncClient(timeout=15) as http:
         response = await http.post(
