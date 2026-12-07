@@ -226,6 +226,23 @@ def test_the_bundle_is_served_from_the_agent_prefix(client):
     assert client.get("/agent/static/../web.py").status_code == 404
 
 
+def test_pages_link_a_favicon_that_is_served(client):
+    # Without it the browser asks for /favicon.ico and logs a 404 on every page.
+    login(client, ALICE)
+    add_run(FORGED_ANSWER)
+    page = client.get("/agent/runs/run1")
+    link = '<link rel="icon" href="/agent/static/favicon.svg" type="image/svg+xml">'
+    assert link in page.text
+    # The page's CSP is what lets the browser load it.
+    assert "img-src 'self'" in page.headers["content-security-policy"]
+    response = client.get("/agent/static/favicon.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    # A static SVG: no script and no references to anything else.
+    body = response.text
+    assert body.startswith("<svg") and "<script" not in body and "href" not in body
+
+
 # --- approval: the user's own token, no payload, the ERP decides ---------------------
 
 
