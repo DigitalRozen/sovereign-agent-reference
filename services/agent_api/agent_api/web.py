@@ -3,13 +3,14 @@
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import anyio
 import httpx
 import psycopg
 from fastapi import APIRouter, Depends, FastAPI, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from psycopg.rows import dict_row
 from pydantic import BaseModel
@@ -17,12 +18,14 @@ from pydantic import BaseModel
 from .agent import Run, run_agent
 from .config import settings
 from .oidc import TokenVerifier, User, exchange_code, login_request, logout_url
+from .openui import VerifiedDraft, draft_from_steps, split_answer
 
 COOKIE = "agent_sid"
 
 app = FastAPI(title="agent-api", docs_url=None, redoc_url=None, openapi_url=None)
 router = APIRouter(prefix="/agent")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+STATIC_DIR = Path(__file__).parent / "static"
 verifier = TokenVerifier(settings)
 
 # In-memory state: fine for a single-replica demo, documented as a limitation.
@@ -54,8 +57,33 @@ async def bearer_user(authorization: str | None = Header(default=None)) -> User:
     return user
 
 
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+# Every HTML page: scripts and styles only from this origin, no inline script, no
+# network access from scripts, forms only to this app or to Keycloak (logout).
+# The run page's OpenUI card (ADR-0011) relies on this: model text never runs.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self'",
+        "connect-src 'none'",
+        f"form-action 'self' {_origin(settings.public_auth_url)}",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
+
+
 def render(request: Request, name: str, user: User | None, **context) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, {"user": user, **context})
+    response = templates.TemplateResponse(request, name, {"user": user, **context})
+    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 async def query(dsn: str, sql: str, params: tuple = ()) -> list[dict]:
@@ -119,11 +147,37 @@ async def ask(question: str = Form(...), user: User = Depends(require_user)):
 
 
 @router.get("/runs/{run_id}", response_class=HTMLResponse)
-def show_run(request: Request, run_id: str, user: User = Depends(require_user)):
+async def show_run(request: Request, run_id: str, user: User = Depends(require_user)):
     run = runs.get(run_id)
     if run is None or (run.username != user.username and "procurement_manager" not in user.roles):
         raise HTTPException(404, "run not found")
-    return render(request, "run.html", user, run=run)
+    answer = split_answer(run.answer)
+    verified = await verified_draft(run)
+    return render(request, "run.html", user, run=run, answer=answer, verified=verified)
+
+
+async def verified_draft(run) -> VerifiedDraft | None:
+    """What the server knows about the run's draft, independent of the model's card.
+
+    The draft id comes from the tool server's response stored in the run (the model
+    cannot edit it). The current status is then read from ai.po_drafts with the same
+    read-only role as the drafts page. Without a database (unit tests) the status from
+    the tool server's response is shown, labelled as such.
+    """
+    draft = draft_from_steps(run)
+    if draft is None or not settings.reader_dsn:
+        return draft
+    try:
+        rows = await query(
+            settings.reader_dsn,
+            "SELECT status FROM ai.po_drafts WHERE draft_id = %s",
+            (draft.draft_id,),
+        )
+    except psycopg.Error:
+        return draft
+    if not rows:
+        return VerifiedDraft(draft.draft_id, "not found", "ai.po_drafts")
+    return VerifiedDraft(draft.draft_id, str(rows[0]["status"]), "ai.po_drafts, just now")
 
 
 @router.get("/drafts", response_class=HTMLResponse)
@@ -177,6 +231,9 @@ async def api_ask(body: AskBody, user: User = Depends(bearer_user)) -> JSONRespo
 
 
 app.include_router(router)
+# The run page's vendored OpenUI bundle and the shared stylesheet. Same /agent prefix,
+# so the existing Ingress routes it here and the CSP's 'self' covers it.
+app.mount("/agent/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/")
