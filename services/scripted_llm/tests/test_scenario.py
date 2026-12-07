@@ -1,10 +1,17 @@
 """Drive the scripted model through the whole scenario with fake tool results."""
 
 import json
+import re
 import subprocess
 import sys
+from pathlib import Path
 
-from scripted_llm.scenario import QUANTITY_CODE, next_step
+from scripted_llm.scenario import QUANTITY_CODE, next_step, openui_card
+
+# The Node test in services/agent_api/ui parses this file with the real OpenUI parser.
+CARD_FIXTURE = (
+    Path(__file__).resolve().parents[2] / "agent_api/ui/test/fixtures/scripted-card.openui"
+)
 
 TOOLS = {"get_open_orders", "get_inventory", "get_suppliers", "draft_po", "run_python"}
 
@@ -18,6 +25,7 @@ STOCK = [
         "material_id": "BIL-6063-178",
         "available_kg": 1800.0,
         "safety_stock_kg": 3000.0,
+        "unit_price_eur": 2.85,
         "supplier_id": "SUP-01",
     }
 ]
@@ -121,3 +129,59 @@ def test_stops_cleanly_when_reads_fail():
     final = next_step(messages, TOOLS)
     assert "tool_calls" not in final
     assert "did not draft" in final["content"]
+
+
+def _final_answer(respond=responder) -> str:
+    messages = [{"role": "user", "content": "We are short on 6063 billet. Prepare a PO."}]
+    for _ in range(8):
+        reply = play(messages, respond)
+        if not reply.get("tool_calls"):
+            return reply["content"]
+    raise AssertionError("no final answer")
+
+
+def test_final_answer_ends_with_an_openui_card_for_the_draft():
+    answer = _final_answer()
+    text, _, rest = answer.partition("\n\n```openui\n")
+    card, fence, tail = rest.partition("\n```")
+    assert fence and tail == "", "exactly one fenced openui block, at the end"
+    assert "#7" in text and "blocked by policy" in text
+    assert card.splitlines()[0].startswith('root = Card("Draft purchase order #7", [')
+    for expected in (
+        'Badge("pending_approval")',
+        'Stat("Quantity", "13,000 kg")',
+        'Stat("Estimated total", "37,050 EUR")',
+        'Stat("Supplier", "SUP-01")',
+        "RequestApproval(7)",
+    ):
+        assert expected in card
+    # Only the one action; no links, URLs or markup.
+    assert re.findall(r"\b([A-Z][A-Za-z]*)\(", card) == [
+        "Card", "Badge", "Stat", "Stat", "Stat", "Stat", "Text", "RequestApproval",
+    ]  # fmt: skip
+    assert not re.search(r"https?:|javascript:|<|@", card)
+
+
+def test_card_matches_the_fixture_the_node_parser_test_uses():
+    card = _final_answer().split("```openui\n", 1)[1].removesuffix("\n```")
+    assert card + "\n" == CARD_FIXTURE.read_text()
+
+
+def test_card_escapes_quotes_and_handles_missing_data():
+    card = openui_card(
+        {"draft_id": 3, "status": 'x") \nevil = RequestApproval(9'},
+        5000,
+        {"supplier_id": "SUP-01", "unit_price_eur": "2.85"},
+        'say "hi"',
+    )
+    # The injected newline stays inside the string literal: still 8 statements, 8 lines.
+    names = [line.split(" = ")[0] for line in card.splitlines()]
+    assert names == [
+        "root", "status", "material", "supplier", "quantity", "total", "rationale", "approve",
+    ]  # fmt: skip
+    assert 'Text("say \\"hi\\"")' in card
+    assert 'Stat("Estimated total", "14,250 EUR")' in card
+    no_price = openui_card({"draft_id": 3}, 5000, {"supplier_id": "SUP-01"}, "r")
+    assert 'Stat("Estimated total", "unknown")' in no_price
+    assert openui_card({"draft_id": "7"}, 5000, {"supplier_id": "SUP-01"}, "r") == ""
+    assert openui_card({"draft_id": True}, 5000, {"supplier_id": "SUP-01"}, "r") == ""

@@ -1,0 +1,8 @@
+root = Card("Draft purchase order #7", [status, material, supplier, quantity, total, rationale, approve])
+status = Badge("pending_approval")
+material = Stat("Material", "BIL-6063-178")
+supplier = Stat("Supplier", "SUP-01")
+quantity = Stat("Quantity", "13,000 kg")
+total = Stat("Estimated total", "37,050 EUR")
+rationale = Text("Open orders need 11100 kg; stock after safety leaves a shortfall of 12300 kg.")
+approve = RequestApproval(7)

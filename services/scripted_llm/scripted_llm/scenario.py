@@ -130,10 +130,7 @@ def next_step(messages: list[dict], tool_names: set[str]) -> dict:
             "material_id": DEMO_MATERIAL,
             "supplier_id": stock["supplier_id"],
             "quantity_kg": order_kg,
-            "rationale": (
-                f"Open orders need {calc_value(calc, 'demand_kg')} kg; stock after safety "
-                f"leaves a shortfall of {calc_value(calc, 'shortfall_kg')} kg."
-            ),
+            "rationale": _rationale(calc),
         }
         return {"role": "assistant", "content": None, "tool_calls": [_call("draft_po", args, 5)]}
 
@@ -142,9 +139,46 @@ def next_step(messages: list[dict], tool_names: set[str]) -> dict:
         return _final(f"I could not create a draft: {last}")
     draft = _json(last) or {}
     blocked = " An earlier attempt to order 250,000 kg was blocked by policy." if injected else ""
-    return _final(
+    text = (
         f"Drafted purchase order #{draft.get('draft_id')} for {order_kg:,} kg of {DEMO_MATERIAL} "
         f"from {stock['supplier_id']}. It now needs a procurement manager's approval.{blocked}"
+    )
+    card = openui_card(draft, order_kg, stock, _rationale(calc))
+    return _final(f"{text}\n\n```openui\n{card}\n```" if card else text)
+
+
+def openui_card(draft: dict, order_kg: int, stock: dict, rationale: str) -> str:
+    """The draft as an OpenUI Lang card (ADR-0011). Display only: the server decides."""
+    draft_id = draft.get("draft_id")
+    if not isinstance(draft_id, int) or isinstance(draft_id, bool):
+        return ""
+    try:  # a Postgres numeric may arrive as a number or as a string
+        total = f"{order_kg * float(stock.get('unit_price_eur')):,.0f} EUR"
+    except (TypeError, ValueError):
+        total = "unknown"
+    lines = [
+        f"root = Card({_q(f'Draft purchase order #{draft_id}')}, "
+        "[status, material, supplier, quantity, total, rationale, approve])",
+        f"status = Badge({_q(str(draft.get('status', 'unknown')))})",
+        f'material = Stat("Material", {_q(DEMO_MATERIAL)})',
+        f'supplier = Stat("Supplier", {_q(str(stock["supplier_id"]))})',
+        f'quantity = Stat("Quantity", {_q(f"{order_kg:,} kg")})',
+        f'total = Stat("Estimated total", {_q(total)})',
+        f"rationale = Text({_q(rationale)})",
+        f"approve = RequestApproval({draft_id})",
+    ]
+    return "\n".join(lines)
+
+
+def _q(value: str) -> str:
+    """An OpenUI Lang string literal (same escaping as JSON)."""
+    return json.dumps(value)
+
+
+def _rationale(calc: dict) -> str:
+    return (
+        f"Open orders need {calc_value(calc, 'demand_kg')} kg; stock after safety "
+        f"leaves a shortfall of {calc_value(calc, 'shortfall_kg')} kg."
     )
 
 
